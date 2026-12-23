@@ -32,7 +32,16 @@ static uint32_t GetU32LE(uint8_t*ptr)
 static bool checkDOS(FILE *fp, std::string &information, uint8_t *oldStyleHeader, long fileSize) {
 	uint8_t dwordBuf[4] = {};
 
-	if (memcmp("dlz", &oldStyleHeader[0x57], 3) == 0) {
+	bool isDiet120 = false;
+	if (fileSize >= 0x58) {
+		uint8_t dietBuf[3] = {};
+		fseek(fp, 0x57, SEEK_SET);
+		if (fread(dietBuf, 3, 1, fp) == 1 && memcmp("dlz", dietBuf, 3) == 0) {
+			isDiet120 = true;
+		}
+	}
+
+	if (isDiet120) {
 		// Diet 1.20
 		information += " (DIET)";
 	} else
@@ -375,6 +384,10 @@ static bool checkPE(FILE *fp, std::string &information, uint32_t offsSegmentExeH
 		// MIPS (R3000)
 		information += "MIPS R3000";
 		break;
+	case 0x164:
+		// MIPS (R4000)
+		information += "MIPS R4000";
+		break;
 	case 0x166:
 		// MIPS little endian (R4000)
 		information += "MIPS little endian";
@@ -414,6 +427,10 @@ static bool checkPE(FILE *fp, std::string &information, uint32_t offsSegmentExeH
 	case 0x1f2:
 		// PowerPC big-endian
 		information += "PowerPC (big-endian)";
+		break;
+	case 0x1f4:
+		// PowerPC Big Little
+		information += "PowerPC (big-little)";
 		break;
 	case 0x520:
 		// Infineon TriCore
@@ -518,11 +535,26 @@ static bool checkPE(FILE *fp, std::string &information, uint32_t offsSegmentExeH
 		if (memcmp("UPX0", sectionData, 4) == 0) {
 			information += " (UPX)";
 		}
+		if (memcmp(".petite", sectionData, 7) == 0) {
+			information += " (Petite)";
+		}
+		if (memcmp("PEC2", sectionData, 4) == 0) {
+			information += " (PECompact2)";
+		}
 		if (memcmp(".pklstb", sectionData, 7) == 0) {
 			information += " (PKLite32)";
 		}
 		if (memcmp(".WWP32", sectionData, 6) == 0) {
 			information += " (WWPACK32)";
+		}
+		if (memcmp(".aspack", sectionData, 7) == 0) {
+			information += "(ASPack)";
+		}
+		if (memcmp(".mpress", sectionData, 7) == 0) {
+			information += "(MPRESS)";
+		}
+		if (memcmp(".pex", sectionData, 4) == 0) {
+			information += "(PEX)";
 		}
 	}
 
